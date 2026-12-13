@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {bank,topics,merge,encode,decode,history,day,select,correct,numeric} from './engine.mjs'
+import {courses,gradeAnswer,retryLater,bank,topics,merge,encode,decode,history,day,select,correct,numeric} from './engine.mjs'
 import {qr} from './qr.mjs'
 import {processes} from './processes.mjs'
-assert.deepEqual([0,1,2].map(c=>topics.filter(t=>t.c===c).length),[30,35,149])
-assert.deepEqual([0,1,2].map(c=>bank.filter(i=>i.t.c===c).length),[133,70,149])
+assert.deepEqual([0,1,2].map(c=>topics.filter(t=>t.c===c).length),[30,39,149])
+assert.deepEqual([0,1,2].map(c=>bank.filter(i=>i.t.c===c).length),[133,78,149])
 for(const t of topics){
  assert.ok(t.ids.length&&t.title.length&&t.body.length)
  for(const id of t.ids)assert.equal(bank.find(i=>i.id===id).t,t)
@@ -23,7 +23,7 @@ for(const i of bank)for(let seed=0;seed<6;seed++){
 }
 for(let seed=0;seed<6;seed++){
  const n=seed+2,k=n+1,p=processes(seed)
- const expected={1:4*k-2*n,2:9*(2*n)**2/12,3:n*k,4:n*k*k+1,5:-n/Math.sqrt(n*n*k*k),6:1/(1+n*n),7:3*n*(2*n),8:4+9*n*n-2*n,9:n+8,10:n*n,11:2*n,12:2*n*n,13:4*n,14:n,15:12**2*n+4**2,16:2*n*4-1,17:2*n,18:(n**3/3)**2,19:1/(n*n),20:n*27/3,23:2*(seed%2),25:seed%2?n:0,26:1,27:-n,28:(n/(1+n*n))**2,29:2*n*(k-k**3/(3*k*k)),31:0,32:n*2,33:n,34:4*n}
+ const expected={1:4*k-2*n,2:9*(2*n)**2/12,3:n*k,4:n*k*k+1,5:-n/Math.sqrt(n*n*k*k),6:1/(1+n*n),7:3*n*(2*n),8:4+9*n*n-2*n,9:n+8,10:n*n,11:2*n,12:2*n*n,13:4*n,14:n,15:12**2*n+4**2,16:2*n*4-1,17:2*n,18:(n**3/3)**2,19:1/(n*n),20:n*27/3,23:2*(seed%2),25:seed%2?n:0,26:1,27:-n,28:(n/(1+n*n))**2,29:2*n*(k-k**3/(3*k*k)),31:0,32:n*2,33:n,34:4*n,35:seed%2?-1:1,37:4*n,38:k+n*n}
  for(const [i,x] of Object.entries(expected))assert.ok(Math.abs(p[i].result-x)<1e-8,'Problem '+i)
  assert.equal(Object.keys(expected).length,p.filter(r=>typeof r.result==='number').length)
 }
@@ -42,7 +42,46 @@ assert.deepEqual(decode(encode(events)),events)
 assert.throws(()=>decode('X'))
 assert.throws(()=>merge([[t,999,0,1,1]]))
 assert.ok(qr('https://stepankovner.github.io/examprep/#p='+encode(events.slice(0,100))).length>20)
-console.log('Verified 352 items, 6 parameter sets, answer input, scheduler, merges and QR.')
+const mc=bank.filter(i=>i.t.c===2).map(i=>i.task(0,true))
+assert.equal(new Set(mc.map(d=>d.question)).size,149)
+for(const d of mc){
+ assert.ok(d.why.trim()&&d.question.trim())
+ assert.equal(d.answers.length,3)
+ assert.equal(new Set(d.answers).size,3)
+}
+const longest=mc.filter(({answers:[a,b,c]})=>a.length>Math.max(b.length,c.length)).length
+assert.ok(longest<75,'Correct options skew too long')
+for(const i of bank){
+ assert.ok(courses[i.t.c].units[i.t.u])
+ assert.ok(!/undefined|NaN/.test(JSON.stringify(i.task(0))))
+}
+const app=readFileSync('app.mjs','utf8')
+assert.doesNotMatch(app,/День |6 дней|m\.day/)
+const mech=bank.filter(i=>i.t.c===0&&i.mode==='test')
+for(let j=0;j<50;j++){
+ const mix=select(mech,{},30)
+ assert.equal(new Set(mix.map(x=>x.t.no)).size,30)
+ assert.notEqual(mix[0].t.u,mix[1].t.u)
+}
+const run={mode:'test',queue:[10,11,12,13,14],pos:0}
+retryLater(run,10);retryLater(run,10)
+assert.deepEqual(run.queue,[10,11,12,13,10,14])
+const exam={mode:'exam',queue:[10],pos:0}
+retryLater(exam,10)
+assert.equal(exam.queue.length,1)
+for(const q of [{assisted:true},{guess:true}])assert.equal(gradeAnswer(q,{},2).grade,1)
+assert.deepEqual(gradeAnswer({first:1},processes()[0],2),{grade:0,err:1})
+assert.deepEqual(gradeAnswer({first:0},processes()[0],0),{grade:0,err:2})
+assert.equal(history([wrong])[401].due,wrong[0]+300000)
+assert.equal(history([[t,401,1,4,1]])[401].due,t+1800000)
+assert.deepEqual(merge(merge([a],[b]),[a]),merge([b],[a]))
+for(const seed of [0,1,2,3,4,5]){
+ const ps=processes(seed)
+ assert.equal(ps[36].result[0],'Не определена')
+ assert.equal(ps[21].result[0].startsWith('Да'),seed%2===0)
+ assert.equal(ps[24].result[0].startsWith('Нет'),true)
+}
+console.log('Verified 360 items, 149 applied questions, 6 parameter sets, scoring, retries, scheduler, merges and QR.')
 if(process.argv.includes('--build')){
  const dest='dist/'
  mkdirSync(dest,{recursive:true})

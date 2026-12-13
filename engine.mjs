@@ -3,7 +3,7 @@ import {processes,parts} from './processes.mjs'
 import {machine} from './machine.mjs'
 
 export const courses=[
- {title:'Вычислительная механика',short:'Вычмех',units:['Основные понятия','Теория упругости','Условия и стержни','Прочность и метод сил','Метод перемещений и МКЭ','Расчётные программы']},
+ {title:'Вычислительная механика',short:'Вычмех',units:['Напряжения и деформации','Теория упругости','Закон Гука и растяжение','Стержни и прочность','Метод сил, перемещения и МКЭ','Расчётные программы']},
  {title:'Теория вероятностей',short:'Тервер',units:parts},
  {title:'Машинное обучение и интеллектуальные системы',short:'МОИИС',units:['Модели и ряды','Рекомендации','Математика','Python','Данные и разметка','Оптимизация','Регрессия и классификация','Глубокое обучение','Текст и NLP','Компьютерное зрение','Генеративные модели','AutoML','Фабрика данных','Языковые модели']}
 ]
@@ -18,19 +18,22 @@ function topic(c,u,no,title,body,ref=''){
  }
 }
 for(const m of mechanics){
- const add=topic(0,m.day-1,m.n,m.title,m.answer,'Лекции '+m.lectures.join(', '))
+ const add=topic(0,m.block,m.n,m.title,m.answer,(m.lectures.length===1?'Лекция ':'Лекции ')+m.lectures.join(', '))
  m.quiz.forEach((q,i)=>add(10*m.n+i,'test',()=>({question:q[0],answers:q.slice(1,-1),why:q.at(-1)})))
  add(10*m.n+9,'oral',()=>({question:m.title,why:m.answer}))
 }
-processes().forEach((p,i)=>{
+const variants=Array.from({length:6},(_,seed)=>processes(seed))
+variants[0].forEach((p,i)=>{
  const add=topic(1,p.part,i+1,p.title,p.rule,'Учебный аналог')
- add(400+i,'test',seed=>processes(seed)[i])
+ add(400+i,'test',(seed=0)=>variants[seed][i])
  add(500+i,'oral',()=>({question:p.title+'. Сформулируй правило и условия его применения.',why:p.rule}))
 })
-machine.forEach(([question,a,b,c,why],i)=>{
+machine.forEach(([question,a,b,c,why,check],i)=>{
  const u=[8,15,28,50,60,70,80,90,100,110,120,130,140,149].findIndex(x=>i<x)
  const add=topic(2,u,i+1,question,a+'. '+why,'Список '+(i<50?'1':'2')+' · № '+(i<50?i+1:i-49))
- add(600+i,'recall',()=>({question,answers:[a,b,c],why}))
+ add(600+i,'recall',(_seed,applied=false)=>applied
+   ?{question:check[0],answers:check.slice(1,4),why:check[4]||why}
+   :{question,answers:[a,b,c],why})
 })
 export const bank=items.filter(Boolean)
 export function shuffle(a){
@@ -40,6 +43,18 @@ export function shuffle(a){
   ;[b[i],b[j]]=[b[j],b[i]]
  }
  return b
+}
+export function gradeAnswer(q,task,score){
+ const methodWrong=task.methods&&q.first!==0
+ const grade=methodWrong?0:score===2&&(q.assisted||q.guess)?1:score
+ const err=methodWrong?1:!grade?task.methods?2:3:grade===1?4:0
+ return {grade,err}
+}
+export function retryLater(run,id){
+ if(run.mode==='exam'||run.retries?.includes(id))return
+ run.retries??=[]
+ run.retries.push(id)
+ run.queue.splice(run.pos+4,0,id)
 }
 export const day=86400000
 export function history(events){
@@ -58,7 +73,12 @@ export function select(pool,h,count,now=Date.now()){
  const candidates=shuffle(pool).sort((a,b)=>rank(a)-rank(b)||(h[a.id]?.due||0)-(h[b.id]?.due||0))
  const chosen=[]
  while(chosen.length<count && candidates.length){
-  let j=candidates.findIndex(x=>x.t!==chosen.at(-1)?.t && rank(x)===rank(candidates[0]))
+  const firstRank=rank(candidates[0])
+  const samePriority=x=>rank(x)===firstRank
+  const last=chosen.at(-1)
+  let j=candidates.findIndex(x=>samePriority(x)&&x.t.u!==last?.t.u&&!chosen.some(i=>i.t===x.t))
+  if(j<0)j=candidates.findIndex(x=>samePriority(x)&&!chosen.some(i=>i.t===x.t))
+  if(j<0)j=candidates.findIndex(x=>samePriority(x)&&x.t!==last?.t)
   chosen.push(candidates.splice(Math.max(0,j),1)[0])
  }
  return chosen

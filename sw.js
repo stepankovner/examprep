@@ -4,6 +4,7 @@ const paths=['./','./index.html','./style.css','./app.mjs','./engine.mjs','./dra
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(paths.map(url=>new Request(url,{cache:'reload'})))
+ await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key)
