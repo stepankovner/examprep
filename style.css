@@ -170,3 +170,9 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:365px){.tabs{gap:16px}.cover{padding:15px}.tabs button{font-size:15px}nav button{font-size:11px}.row{gap:6px}.text{font-size:13px}.actions{gap:6px 9px}.outline{padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.method{padding:12px 16px;border-radius:8px;line-height:1.5;margin:12px 0}
+.method.g2 b{color:var(--green)}
+.method.g0 b{color:var(--red)}
+.method p{margin:5px 0 0}
+sub{font-size:.7em;line-height:0}

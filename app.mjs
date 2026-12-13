@@ -3,6 +3,7 @@ import {drawing} from './drawing.mjs'
 import {qr} from './qr.mjs'
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const math=s=>esc(s).replace(/([Rr])([ₓᵧ]+)|(D|m|σ|S)([ₓᵧᵤ])/g,(_,r,rr,d,dd)=>(r||d)+'<sub>'+(rr||dd).replaceAll('ₓ','X').replaceAll('ᵧ','Y').replaceAll('ᵤ','U')+'</sub>')
 const btn=(a,s,cl='',arg='')=>`<button data-a="${a}" data-v="${arg}" class="${cl}">${s}</button>`
 const icon=(d)=>`<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const next=icon('M5 12h14m-6-6 6 6-6 6'), arrow=icon('M9 6l6 6-6 6')
@@ -21,10 +22,6 @@ function store(data){
  events=merge(events,read('log',[]),data)
  save('log',events)
  h=history(events)
-}
-function storeCorrection(r){
- const corrected=merge(events,[[r.time,r.id,1,4,r.seed]])
- store(corrected)
 }
 window.addEventListener('storage',e=>{
  if(e.key===key+'log'){
@@ -72,11 +69,11 @@ function home(){
   const tt=topics.filter(t=>t.c===c&&t.u===u)
   return `<details class="unit"><summary>${c===0?'<small>День '+(u+1)+'</small>':''}<strong>${name}</strong><span class="score">${done} / ${members.length}</span>${arrow}</summary>
     <div class="inset">${btn('unit','Заниматься по разделу '+next,'outline',u)}
-    ${tt.map(t=>btn('topic','<span>№ '+t.no+'</span><b>'+esc(t.title)+'</b>'+arrow,'line',t.idx)).join('')}</div></details>`
+    ${tt.map(t=>btn('topic','<span>№ '+t.no+'</span><b>'+math(t.title)+'</b>'+arrow,'line',t.idx)).join('')}</div></details>`
  }).join('')
  const intro=c===0?'30 тем · 6 дней':c===1?'Случайные процессы · 35 типов задач':'149 вопросов из двух списков'
  return switcher()+`<section class="cover course${c}"><div><h1>${x.title}</h1><p>${intro}</p><div class="track">${meter(worked,list.length)}<span>${worked} из ${list.length} пройдено</span></div></div><div class="art">${drawing(c)}</div></section>
- ${paused?`<div class="resume row"><span>${modes[paused.mode]} · ${Math.min(paused.pos+1,paused.queue.length)} из ${paused.queue.length}</span>${btn('resume','Продолжить '+next,'text')}</div>`:''}
+ ${paused?`<div class="resume row"><span>${paused.mode==='test'&&c===1?'Решение задач':modes[paused.mode]} · ${Math.min(paused.pos+1,paused.queue.length)} из ${paused.queue.length}</span>${btn('resume','Продолжить '+next,'text')}</div>`:''}
  <section class="setup"><div class="row"><h2>Тренировка</h2>${btn('repeat','К повторению · '+list.filter(due).length,'text')}</div>
  <div class="fields">
  <label>Режим<select id="mode">${(c===2?['recall','test','exam','errors','review']:['test','oral','exam','errors','review']).map(m=>`<option value="${m}" ${mode===m?'selected':''}>${m==='test'&&c===1?'Решение задач':modes[m]}</option>`).join('')}</select></label>
@@ -89,11 +86,11 @@ function home(){
 function description(){
  const n=Math.min(size,pool().length)
  if(!n)return mode==='errors'?'Пока нет ошибок в этом разделе.':'В этом разделе пока нечего повторять.'
- return count(n)+' · '+({recall:'Сначала ответь по памяти, затем сверься с карточкой.',test:c===1?'Выбери способ и реши задачу. Разбор откроется после двух шагов.':'После ответа увидишь разбор.',exam:'Без подсказок. Ответы и разбор в конце.',oral:'Расскажи тему вслух и проверь себя по конспекту.',errors:'Ошибки, догадки и ответы с подсказкой.',review:'Подошёл срок следующей попытки.'}[mode])
+ return count(n)+' · '+({recall:'Сначала ответь по памяти, затем сверься с карточкой.',test:c===1?'Сначала выбери способ, потом реши задачу.':'После ответа увидишь разбор.',exam:'Без подсказок. Ответы и разбор в конце.',oral:'Расскажи тему вслух и проверь себя по конспекту.',errors:'Ошибки, догадки и ответы с подсказкой.',review:'Подошёл срок следующей попытки.'}[mode])
 }
 function topicView(t){
- pop(t.title,`<p class="muted">№ ${t.no} · ${t.ref}</p><p>${esc(t.body)}</p>
- ${c===1?`<details><summary>Пример решения</summary><p>${esc(items[t.ids[0]].task(0).question)}</p><p>${esc(items[t.ids[0]].task(0).why)}</p></details>`:''}
+ pop(t.title,`<p class="muted">№ ${t.no} · ${t.ref}</p><p>${math(t.body)}</p>
+ ${c===1?`<details><summary>Пример решения</summary><p>${math(items[t.ids[0]].task(0).question)}</p><p>${math(items[t.ids[0]].task(0).why)}</p></details>`:''}
  <div class="actions">${btn('practice','Проверить себя','primary',t.idx)}${c!==2?btn('speak','Ответить устно','outline',t.idx):''}</div>`)
 }
 function start(ids,m){
@@ -109,7 +106,7 @@ const persist=()=>save('run'+c,run)
 function openQ(){
  if(run.pos===run.queue.length){persist();render('run');return}
  const id=run.queue[run.pos], old=h[id]
- const seed=old? (old.seed+1+Math.floor(Math.random()*5))%6:Math.floor(Math.random()*6)
+ const seed=old? (old.seed+1+2*Math.floor(Math.random()*3))%6:Math.floor(Math.random()*6)
  const data=items[id].task(seed)
  const oral=items[id].mode==='oral'||(c===2&&!['test','exam'].includes(run.mode))
  run.q={id,seed,oral,phase:oral?'recall':data.methods?'method':'answer',hint:0,assisted:false,order:shuffle([0,1,2,3].slice(0,(data.methods||data.answers||[]).length)),choices:shuffle([0,1,2]),draft:''}
@@ -121,39 +118,44 @@ function answerOf(d){
 function checkPanel(q,d){
  const r=run.records[run.pos]
  return `<section class="feedback g${r.grade}"><h3>${r.grade===2?'Верно':r.grade===1?'Ещё раз без подсказки':steps[r.err]}</h3>
- ${r.err===1&&r.first!=null?'<p>Твой способ — '+esc(d.methods[r.first])+'</p>':''}
+ ${r.err===1&&r.resultOK?'<p>Результат верный. На повторении попробуй сам выбрать способ.</p>':''}
+ ${r.err===1&&r.first!=null?'<p>Твой способ — '+math(d.methods[r.first])+'</p>':''}
  ${!r.grade&&r.answer?'<p>Твой ответ — '+esc(r.answer)+'</p>':''}
- ${d.methods?'<p>Способ — '+esc(d.methods[0])+'.</p>':''}
- ${!q.oral?'<p>Ответ — <b>'+esc(answerOf(d))+'</b></p>':''}<p>${esc(d.why)}</p>
- ${c===1&&d.rule?'<p>'+esc(d.rule)+'</p>':''}</section>
+ ${d.methods?'<p>Способ — '+math(d.methods[0])+'.</p>':''}
+ ${!q.oral?'<p>Ответ — <b>'+math(answerOf(d))+'</b></p>':''}<p>${math(d.why)}</p>
+ ${c===1&&d.rule?'<p>'+math(d.rule)+'</p>':''}</section>
  <div class="actions">${btn('advance',run.pos+1<run.queue.length?'Дальше '+next:'Итоги','primary')}${r.grade===2&&!q.oral?btn('guess','Я угадал','text'):''}${!q.oral?btn('topic','Конспект','text',items[q.id].t.idx):''}</div>`
 }
 function session(){
  if(run.pos===run.queue.length)return result()
  const q=run.q,i=items[q.id],d=i.task(q.seed),exam=run.mode==='exam'
  let html=`<div class="paper"><div class="row">${btn('home','Закрыть','text')}<span>${courses[c].short} · ${run.pos+1} / ${run.queue.length}</span></div>${meter(run.pos+(q.phase==='done'?1:0),run.queue.length)}
- <section class="question"><h1>${esc(d.question)}</h1>`
+ <section class="question"><h1>${math(d.question)}</h1>`
  if(q.phase==='done')return html+checkPanel(q,d)+'</section></div>'
  if(q.phase==='reveal'){
   return html+`${q.draft?'<p class="muted">Твой ответ</p><p>'+esc(q.draft)+'</p>':''}
-  <div class="feedback"><h3>${c===2?esc(d.answers[0]):'Сверь ответ'}</h3><p>${esc(d.why)}</p></div>
+  <div class="feedback"><h3>${c===2?esc(d.answers[0]):'Сверь ответ'}</h3><p>${math(d.why)}</p></div>
   <div class="actions">${btn('rate','Вспомнил','primary',2)}${btn('rate','Частично','outline',1)}${btn('rate','Не вспомнил','outline',0)}</div></section></div>`
  }
  if(q.phase==='recall'){
   return html+`<p class="muted">Ответь вслух или запиши главное.</p><textarea maxlength="2000" id="draft" placeholder="Мой ответ" aria-label="Мой ответ">${esc(q.draft)}</textarea><div class="actions">${btn('reveal','Сверить ответ','primary')}${c===2?btn('options','Показать варианты','outline'):''}</div></section></div>`
  }
  const method=q.phase==='method',answers=method?d.methods:d.answers||d.result
- if(d.methods)html+='<p class="prompt">'+(method?'1. С чего начнёшь?':'2. '+esc(d.ask))+'</p>'
- if(q.hint)html+='<aside>'+esc(d.cue)+(q.hint>1?'<p>'+esc(d.rule)+'</p>':'')+'</aside>'
+ if(d.methods&&!exam&&!method){
+  const right=q.first===0
+  html+='<div class="method '+(right?'g2':'g0')+'"><b>'+(right?'Первый шаг верный':'Нужен другой способ')+'</b><div>'+math(d.methods[0])+'</div>'+(right?'':'<p>'+math(d.cue)+'</p>')+'</div>'
+ }
+ if(d.methods)html+='<p class="prompt">'+(method?'1. С чего начнёшь?':'2. '+math(d.ask))+'</p>'
+ if(q.hint)html+='<aside>'+math(d.cue)+(q.hint>1?'<p>'+math(d.rule)+'</p>':'')+'</aside>'
  if(Array.isArray(answers)){
-  html+='<div class="options">'+(method||d.answers?q.order:q.choices).map((j,k)=>btn('choose','<span>'+(k+1)+'</span>'+esc(answers[j]),q.pick===j?'choice chosen':'choice',j)).join('')+'</div>'
+  html+='<div class="options">'+(method||d.answers?q.order:q.choices).map((j,k)=>btn('choose','<span>'+(k+1)+'</span>'+math(answers[j]),q.pick===j?'choice chosen':'choice',j)).join('')+'</div>'
  }else{
   html+=`<label class="number">Дробь или число с точностью до тысячных<input id="number" autocomplete="off" type="text" inputmode="text" maxlength="45" value="${esc(q.draft)}" placeholder="Например, −1/3"></label><div id="error" role="alert"></div>`
  }
  html+=`<div class="actions">${btn('check',method?'К решению '+next:exam?'Записать':'Проверить','primary')}
  ${!exam&&d.cue&&q.hint<2?btn('hint',q.hint?'Формула':'Подсказка','outline'):''}
  ${btn('pass',exam?'Пропустить':'Не знаю','text')}</div>`
- if(!exam&&!method&&!q.assisted)html+='<label class="guess"><input type="checkbox" id="guess" '+(q.guess?'checked':'')+'>Отвечаю неуверенно</label>'
+ if(!exam&&!method&&!q.assisted&&(!d.methods||q.first===0))html+='<label class="guess"><input type="checkbox" id="guess" '+(q.guess?'checked':'')+'>Отвечаю неуверенно</label>'
  return html+'</section></div>'
 }
 function check(){
@@ -180,8 +182,8 @@ function finish(score,answer=''){
  const methodWrong=d.methods&&q.first!==0
  const grade=methodWrong?0:score===2&&(q.assisted||q.guess)?1:score
  const err=methodWrong?1:!grade?d.methods?2:3:grade===1?4:0
- const t=Math.max(Date.now(),(events.at(-1)?.[0]||0)+1)
- const r={id:q.id,grade,seed:q.seed,time:t,err,answer,first:q.first,oral:q.oral}
+ const t=Date.now()
+ const r={id:q.id,grade,seed:q.seed,time:t,err,answer,resultOK:score===2,first:q.first,oral:q.oral}
  run.records.push(r)
  store([[t,r.id,grade,err,q.seed]])
  if(run.mode==='exam'){advance();return}
@@ -207,25 +209,25 @@ function result(){
  <div class="actions">${problems.length?btn('retry','Повторить ошибки','primary'):''}${btn('home','К занятиям','outline')}</div>
  <h2 class="program">Разбор</h2>${rs.map((r,i)=>{
   const d=items[r.id].task(r.seed)
-  return `<details class="review"><summary><span class="mark g${r.grade}">${['×','~','✓'][r.grade]}</span>${i+1}. ${esc(d.question)}${arrow}</summary><div class="inset"><b>${r.grade===2?actual[2]:steps[r.err]}</b>
-  ${d.methods?'<p>Твой способ — '+esc(d.methods[r.first]||'пропуск')+'<br>Верный способ — '+esc(d.methods[0])+'</p><p>'+esc(d.ask)+'</p>':''}
+  return `<details class="review"><summary><span class="mark g${r.grade}">${['×','~','✓'][r.grade]}</span>${i+1}. ${math(d.question)}${arrow}</summary><div class="inset"><b>${r.grade===2?actual[2]:steps[r.err]}</b>
+  ${d.methods?'<p>Твой способ — '+math(d.methods[r.first]||'пропуск')+'<br>Верный способ — '+math(d.methods[0])+'</p><p>'+math(d.ask)+'</p>':''}
   ${r.oral?'':'<p>Твой ответ — '+esc(r.answer||'пропуск')+'</p>'}
-  ${d.answers||d.methods?'<p>Ответ — <b>'+esc(answerOf(d))+'</b></p>':''}
-  <p>${esc(d.why)}</p>${d.rule?'<p>'+esc(d.rule)+'</p>':''}</div></details>`
+  ${d.answers||d.methods?'<p>Ответ — <b>'+math(answerOf(d))+'</b></p>':''}
+  <p>${math(d.why)}</p>${d.rule?'<p>'+math(d.rule)+'</p>':''}</div></details>`
  }).join('')}</div>`
 }
 function stats(){
  const list=all(), done=list.filter(seen), errors=list.filter(weak)
  const nextDue=done.map(i=>seen(i).due).sort((a,b)=>a-b)[0]
  return switcher()+`<div class="sheet"><h1>Прогресс</h1><div class="metrics">${[[done.length+' / '+list.length,'Пройдено'],[done.filter(i=>seen(i).level>=2).length,'Закреплено'],[list.filter(due).length,'К повторению']].map(([v,l])=>'<div><b>'+v+'</b>'+l+'</div>').join('')}</div>
- <p class="muted">Закреплено, если ответил самостоятельно дважды с интервалом хотя бы в сутки.</p>
+ <p class="muted">Закреплено, если ответил самостоятельно и подтвердил результат на следующем повторении.</p>
  ${nextDue&&nextDue>Date.now()?'<p>Следующий повтор — '+new Date(nextDue).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'</p>':''}
  <div class="actions">${btn('repeat','Повторить сейчас','primary')}${btn('errors','Разобрать ошибки · '+errors.length,'outline')}</div>
  <h2 class="program">По разделам</h2>
  ${courses[c].units.map((s,u)=>{
   const a=list.filter(i=>i.t.u===u),b=a.filter(i=>seen(i)?.grade===2)
-  return `<details class="unit"><summary><strong>${s}</strong>${meter(b.length,a.length)}<span class="score">${b.length} / ${a.length}</span>${arrow}</summary><div class="inset">${a.map(i=>btn('single','<b>'+esc(i.mode==='test'&&c===0?i.task().question:i.t.title)+'</b><span>'+status(i)+'</span>','line',i.id)).join('')}</div></details>`
- }).join('')}<p class="muted">Доля самостоятельных ответов по последней попытке в каждом задании.</p></div>`
+  return `<details class="unit"><summary><strong>${s}</strong>${meter(b.length,a.length)}<span class="score">${b.length} / ${a.length}</span>${arrow}</summary><div class="inset">${a.map(i=>btn('single','<b>'+math(i.mode==='test'&&c===0?i.task().question:i.t.title)+'</b><span>'+status(i)+'</span>','line',i.id)).join('')}</div></details>`
+ }).join('')}<p class="muted">Сколько заданий в каждом разделе удалось выполнить самостоятельно с последней попытки.</p></div>`
 }
 function sync(){
  lastURL=location.origin+location.pathname+'#p='+encode(events)
@@ -282,7 +284,7 @@ function sources(){
 }
 function search(s=''){
  const found=topics.filter(t=>t.c===c&&(t.no+' '+t.title+' '+t.body).toLowerCase().includes(s.trim().toLowerCase()))
- $('#matches').innerHTML=found.map(t=>btn('topic','<span>№ '+t.no+'</span><b>'+esc(t.title)+'</b>'+arrow,'line',t.idx)).join('')||'<p>Совпадений нет</p>'
+ $('#matches').innerHTML=found.map(t=>btn('topic','<span>№ '+t.no+'</span><b>'+math(t.title)+'</b>'+arrow,'line',t.idx)).join('')||'<p>Совпадений нет</p>'
 }
 document.addEventListener('input',e=>{
  const {id,value,checked}=e.target
@@ -347,7 +349,7 @@ document.addEventListener('click',async e=>{
  case 'guess':{
   const r=run.records[run.pos]
   r.grade=1;r.err=4
-  storeCorrection(r)
+  store([[r.time,r.id,1,4,r.seed]])
   if(!run.retries?.includes(q.id)){
    run.retries??=[];run.retries.push(q.id);run.queue.splice(run.pos+4,0,q.id)
   }
