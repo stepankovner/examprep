@@ -171,11 +171,33 @@ function checkPanel(q,d){
  ${c===1&&d.rule?'<details><summary>Правило</summary><p>'+math(d.rule)+'</p></details>':''}</section>
  <div class="actions">${btn('advance',run.pos+1<run.queue.length?'Дальше '+next:'Итоги','primary')}${r.grade===2&&!q.oral?btn('guess','Я угадал','text'):''}${c!==1&&!q.oral?btn('topic',c===2?'Карточка':'Конспект','text',items[q.id].t.idx):''}</div>`
 }
+function notation(d){
+ const text=d.question+' '+d.ask
+ const notes=[
+  [/траектори|график показаний|участников/i,'Исход — то, что получилось в одном опыте. Ансамбль — набор возможных графиков процесса.'],
+  [/пуассоновский|ординарност/,'Интенсивность потока — среднее число событий за единицу времени. Буквой h обозначают длительность интервала.'],
+  [/t₁|t₂|R[ₓᵧ]+\(/,'t₁ и t₂ — два момента времени. Например, в Rₓ(1, 2) первое время равно 1, второе равно 2.'],
+  [/Rₓᵧ|Rᵧₓ|взаимную КФ/,'Взаимная КФ Rₓᵧ связывает X в первый момент с Y во второй. В Rᵧₓ первым идёт Y.'],
+  [/КФ|R[ₓᵧ(]/,'КФ — корреляционная функция. В этих задачах R измеряет связь отклонений от среднего. Маленькая r обозначает нормированную КФ.'],
+  [/Cov|ковариац/,'Cov(X,Y) — ковариация. Из каждого значения вычитают его среднее, затем перемножают отклонения и усредняют.'],
+  [/M\[|m[ₓᵧ]/,'M[ ] означает математическое ожидание того, что стоит в скобках. Буква m с индексом процесса обозначает его среднее в указанный момент.'],
+  [/D[ₓᵧ\[]|СКО|дисперси/,'D — дисперсия, мера разброса вокруг среднего. СКО (σ) — среднее квадратическое отклонение.'],
+  [/X′|∂/,'X′ — производная процесса X по времени. Знак ∂ означает частную производную. Пока меняешь одно время, второе считаешь постоянным.'],
+  [/W\(/,'W(t) — значение винеровского процесса к моменту t. Разность значений за два момента называют приращением.'],
+  [/∫/,'∫ — интеграл. Пределы снизу и сверху показывают, откуда и до какого значения интегрировать. После d стоит переменная интегрирования.'],
+  [/τ|лаг[аеу]/,'τ (тау) — разность времён t₂ − t₁. Её также называют лагом.'],
+  [/exp\(/,'exp(x) означает e в степени x. Вертикальные черты вокруг числа обозначают модуль.'],
+  [/ω|спектр/,'ω (омега) — частота. S(ω) — спектральная плотность на этой частоте.'],
+  [/\bU\b|U[·t ]/,'U — случайное число. В одном опыте оно остаётся тем же при изменении времени.']
+ ].filter(([pattern])=>pattern.test(text))
+ if(!notes.length)return ''
+ return '<details><summary>Обозначения '+arrow+'</summary>'+notes.map(([,note])=>'<p>'+math(note)+'</p>').join('')+'</details>'
+}
 function session(){
  if(run.pos===run.queue.length)return result()
  const q=run.q,d=taskFor(q),exam=run.mode==='exam'
  let html=`<div class="paper"><div class="row">${btn('home','Выйти','text')}<span>${courses[c].short} · ${position(run)}</span></div>${meter(new Set(run.records.map(r=>r.id)).size,run.total??(run.queue.length-(run.retries?.length||0)))}
- <section class="question"><h1>${math(d.question)}</h1>`
+ <section class="question"><h1>${math(d.question)}</h1>${c===1&&d.methods&&!exam?notation(d):""}`
  if(q.phase==='done')return html+(d.ask?'<p class="prompt">'+math(d.ask)+'</p>':'')+checkPanel(q,d)+'</section></div>'
  if(q.phase==='reveal'){
   return html+`${q.draft?'<p class="muted">Твой ответ</p><p>'+esc(q.draft)+'</p>':''}
@@ -188,7 +210,7 @@ function session(){
  const method=q.phase==='method',answers=method?d.methods:d.answers||d.result
  if(d.methods&&!exam&&!method){
   const right=q.first===0
-  html+='<div class="method '+(right?'g2':'g0')+'"><b>'+(right?'Первый шаг верный':'Нужен другой способ')+'</b><div>'+math(d.methods[0])+'</div>'+(right?'':'<p>'+math(d.cue)+'</p>')+'</div>'
+  html+='<div class="method '+(right?'g2':'g0')+'"><b>'+(right?'Первый шаг верный':'Как выбрать способ')+'</b><div>'+math(d.methods[0])+'</div>'+(right?'':'<p>'+math(d.cue)+'</p>')+'</div>'
  }
  if(d.methods)html+='<p class="prompt">'+(method?'1. С чего начнёшь?':'2. '+math(d.ask))+'</p>'
  if(q.hint){
