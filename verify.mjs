@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {bank,topics,merge,encode,decode,history,day,select,correct,numeric} from './engine.mjs'
+import {qr} from './qr.mjs'
+import {processes} from './processes.mjs'
+assert.deepEqual([0,1,2].map(c=>topics.filter(t=>t.c===c).length),[30,35,149])
+assert.deepEqual([0,1,2].map(c=>bank.filter(i=>i.t.c===c).length),[133,70,149])
+for(const t of topics){
+ assert.ok(t.ids.length&&t.title.length&&t.body.length)
+ for(const id of t.ids)assert.equal(bank.find(i=>i.id===id).t,t)
+}
+for(const i of bank)for(let seed=0;seed<6;seed++){
+ const d=i.task(seed)
+ assert.ok(d.question&&d.why)
+ if(i.mode==='oral') continue
+ if(d.methods)assert.ok(d.rule&&d.cue&&d.ask)
+ for(const arr of d.methods?[d.methods,d.result]:[d.answers]){
+  if(typeof arr==='number'){assert.ok(Number.isFinite(arr));continue}
+  assert.ok([3,4].includes(arr.length)&&arr.every(s=>s.trim()))
+  assert.equal(arr.length,new Set(arr).size)
+ }
+}
+for(let seed=0;seed<6;seed++){
+ const n=seed+2,k=n+1,p=processes(seed)
+ const expected={1:4*k-2*n,2:9*(2*n)**2/12,3:n*k,4:n*k*k+1,5:-n/Math.sqrt(n*n*k*k),6:1/(1+n*n),7:3*n*(2*n),8:4+9*n*n-2*n,9:n+8,10:n*n,11:2*n,12:2*n*n,13:4*n,14:n,15:12**2*n+4**2,16:2*n*4-1,17:2*n,18:(n**3/3)**2,19:1/(n*n),20:n*27/3,23:2*(seed%2),25:seed%2?n:0,26:1,27:-n,28:(n/(1+n*n))**2,29:2*n*(k-k**3/(3*k*k)),31:0,32:n*2,33:n,34:4*n}
+ for(const [i,x] of Object.entries(expected))assert.ok(Math.abs(p[i].result-x)<1e-8,'Problem '+i)
+ assert.equal(Object.keys(expected).length,p.filter(r=>typeof r.result==='number').length)
+}
+assert.ok(correct(numeric('−1 / 3'),-1/3)&&correct(numeric('0,333'),1/3))
+for(const s of ['','1/0','1 2','2/3/1','+','NaN','1e20'])assert.ok(!Number.isFinite(numeric(s)))
+const t=Date.now()-10*day
+const a=[t,400,2,0,0],b=[t+day,400,2,0,1],wrong=[t+day+1,401,0,1,2]
+assert.equal(history([a,b])[400].due,t+4*day)
+assert.equal(history([a,[t+50,400,2,0,3]])[400].level,1)
+assert.equal(history([a,[t+day,400,1,4,1]])[400].level,0)
+assert.equal(select(bank,history([wrong]),1)[0].id,401)
+assert.deepEqual(merge([a],[a,b],[wrong]),[a,b,wrong])
+assert.equal(merge([a],[[t,400,1,4,0]])[0][2],1)
+const events=bank.map(({id},i)=>[t+123456*i,id,i%3,i%5,i%6])
+assert.deepEqual(decode(encode(events)),events)
+assert.throws(()=>decode('X'))
+assert.throws(()=>merge([[t,999,0,1,1]]))
+assert.ok(qr('https://stepankovner.github.io/examprep/#p='+encode(events.slice(0,100))).length>20)
+console.log('Verified 352 items, 6 parameter sets, answer input, scheduler, merges and QR.')
+if(process.argv.includes('--build')){
+ const dest='dist/'
+ mkdirSync(dest,{recursive:true})
+ const sw=readFileSync('sw.js','utf8')
+ const hash=createHash('sha256').update(sw)
+ for(const f of ['index.html','app.mjs','engine.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
+  assert.ok(sw.includes("'./"+f+"'"))
+  copyFileSync(f,dest+f)
+  hash.update(readFileSync(f))
+ }
+ writeFileSync(dest+'sw.js',sw.replace('RELEASE',hash.digest('hex').slice(0,16)))
+}
