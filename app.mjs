@@ -85,6 +85,7 @@ function home(){
  const choices=available.map(m=>[m,modeName(m)])
  const unitNames=[[-1,'Все блоки'],...x.units.map((u,i)=>[i,u])]
  return switcher()+`<section class="cover course${c}"><div><h1>${x.title}</h1><div class="track">${meter(worked,list.length)}<span>Пройдено ${worked} из ${list.length}</span></div></div><div class="art">${drawing(c)}</div></section>
+ ${c===1?'<div class="resume row" style="flex-wrap:wrap"><span><strong>Как решать задачу?</strong><br>Методы, формулы и 25 вариантов</span><a href="./terver.html" style="display:inline-block;text-decoration:none;padding:12px 18px;border-radius:7px;background:#b83621;color:white;font-weight:600">К тренажёру</a></div>':''}
  ${paused?`<div class="resume row"><span>${modeName(paused.mode)} · ${position(paused)}</span>${btn('resume','Продолжить','primary')}</div>`:''}
  <section class="setup">
  <div class="fields">

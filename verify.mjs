@@ -88,7 +88,7 @@ if(process.argv.includes('--build')){
  mkdirSync(dest,{recursive:true})
  const sw=readFileSync('sw.js','utf8')
  const hash=createHash('sha256').update(sw)
- for(const f of ['index.html','app.mjs','engine.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
+ for(const f of ['index.html','terver.html','app.mjs','engine.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
   assert.ok(sw.includes("'./"+f+"'"))
   copyFileSync(f,dest+f)
   hash.update(readFileSync(f))
