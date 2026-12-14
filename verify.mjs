@@ -88,10 +88,50 @@ if(process.argv.includes('--build')){
  mkdirSync(dest,{recursive:true})
  const sw=readFileSync('sw.js','utf8')
  const hash=createHash('sha256').update(sw)
- for(const f of ['index.html','terver.html','app.mjs','engine.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
+ for(const f of ['index.html','terver.html','app.mjs','engine.mjs','oral-bank.mjs','oral.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
   assert.ok(sw.includes("'./"+f+"'"))
   copyFileSync(f,dest+f)
   hash.update(readFileSync(f))
  }
  writeFileSync(dest+'sw.js',sw.replace('RELEASE',hash.digest('hex').slice(0,16)))
 }
+// Oral mechanics shares the main event log, including per-part ratings and ticket switches.
+import {B,keys,ids,forms} from './oral-bank.mjs'
+import {mount} from './oral.mjs'
+assert.equal(B.filter(b=>b.day<=3).length,15)
+assert.equal(B.flatMap(b=>b.quiz).length,109)
+assert.equal(ids.size,keys.size)
+assert.equal(forms.length,23)
+assert.ok(B.every(b=>b.parts.every(p=>p.length===2&&p.every(Boolean))))
+const transfer=merge([...ids].map((id,i)=>[Date.now()-10000+i,id,2,0,0]))
+assert.deepEqual(decode(encode(transfer)),transfer)
+const els={}, handlers={}
+const root={addEventListener:(name,fn)=>handlers[name]=fn,querySelector:q=>els[q]??={}}
+globalThis.scrollTo=()=>{}
+let log=[]
+mount({attachShadow:()=>root},()=>history(log),data=>{log=merge(log,data)},false)
+const click=cmd=>{
+ assert.ok(els['#main'].innerHTML.includes('data-cmd="'+cmd+'"')||els['#rows']?.innerHTML.includes('data-cmd="'+cmd+'"'),cmd)
+ const button={dataset:{cmd},parentNode:{children:[]}}
+ handlers.click({target:{closest:()=>button}})
+}
+click('list()')
+handlers.change({target:{type:'checkbox',dataset:{number:'15'},checked:true}})
+assert.equal(log[0][1],keys.get('15t0'))
+click('ticket(14)')
+click("start('o',14)")
+click('reveal(1)')
+B[13].parts.forEach((_,i)=>click('mark('+i+',2,this)'))
+click('finish()')
+assert.equal(history(log)[149].grade,2)
+click('home()')
+assert.match(els['#main'].innerHTML,/16 \/ 30/)
+for(const m of ['p','c','q','m','f']){
+ click("start('"+m+"')")
+ if(m==='f'){click('revealF()');click('next()')}
+ if(m==='c'||m==='q'){click('choose(1)');click('next()')}
+ click('home()')
+}
+click("start('w')")
+assert.match(els['#main'].innerHTML,/Билет №/)
+console.log('Verified mechanics modes, ticket selection, oral grading and progress transfer.')

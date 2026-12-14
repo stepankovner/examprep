@@ -1,6 +1,8 @@
 import {courses,topics,items,bank,shuffle,history,select,merge,numeric,correct,encode,decode,gradeAnswer,retryLater} from './engine.mjs'
 import {drawing} from './drawing.mjs'
 import {qr} from './qr.mjs'
+import {mount as mountOral} from './oral.mjs'
+let refreshOral
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const math=s=>esc(s).replace(/([Rr])([ₓᵧ]+)|(D|m|σ|S)([ₓᵧᵤ])/g,(_,r,rr,d,dd)=>(r||d)+'<sub>'+(rr||dd).replaceAll('ₓ','X').replaceAll('ᵧ','Y').replaceAll('ᵤ','U')+'</sub>')
@@ -28,6 +30,7 @@ function store(data){
 window.addEventListener('storage',e=>{
  if(e.key===key+'log'){
   events=merge(events,read('log',[]));h=history(events)
+  if(c===0&&page!=='sync'){refreshOral?.();return}
   if(!modal.open&&(page==='stats'||page==='sync')) render(page);else if(page==='home')updateFields()
  }
 })
@@ -60,7 +63,10 @@ function msg(s){
 function render(where){
  modal.close()
  page=where;top()
- main.innerHTML=where==='run'?session():where==='stats'?stats():where==='sync'?sync():home()
+ if(c===0&&(where==='home'||where==='stats')){
+  main.innerHTML=switcher()+'<div id="mechanics"></div>'
+  refreshOral=mountOral($('#mechanics'),()=>h,store,where==='stats')
+ }else main.innerHTML=where==='run'?session():where==='stats'?stats():where==='sync'?sync():home()
  window.scrollTo(0,0)
  main.focus({preventScroll:true})
  if(where==='sync')showQR()
@@ -454,9 +460,10 @@ document.addEventListener('keydown',e=>{
  if(!e.target.matches('input')&&/^[1-4]$/.test(e.key)){document.querySelectorAll('.choice')[+e.key-1]?.click();main.focus({preventScroll:true})}
  if(e.key==='Enter'&&(!e.target.matches('button')||e.target.matches('.choice'))){e.preventDefault();$('.question .primary')?.click()}
 })
+if(location.hash==='#vychmeh'){c=0;save('course',0);window.history.replaceState(null,'',location.pathname)}
 render('home')
 linkImport()
-window.addEventListener('hashchange',linkImport)
+window.addEventListener('hashchange',()=>{if(location.hash==='#vychmeh'){c=0;save('course',0);render('home')}else linkImport()})
 if('serviceWorker' in navigator){
  const controlled=!!navigator.serviceWorker.controller
  navigator.serviceWorker.addEventListener('controllerchange',()=>{

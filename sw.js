@@ -1,6 +1,6 @@
 const prefix='examprep-site-'
 const cacheName=prefix+'RELEASE'
-const paths=['./','./index.html','./terver.html','./style.css','./app.mjs','./engine.mjs','./drawing.mjs','./mechanics.mjs','./machine.mjs','./processes.mjs','./qr.mjs','./app.webmanifest','./icon.svg','./touch.png']
+const paths=['./','./index.html','./terver.html','./style.css','./app.mjs','./engine.mjs','./oral-bank.mjs','./oral.mjs','./drawing.mjs','./mechanics.mjs','./machine.mjs','./processes.mjs','./qr.mjs','./app.webmanifest','./icon.svg','./touch.png']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(paths.map(url=>new Request(url,{cache:'reload'})))

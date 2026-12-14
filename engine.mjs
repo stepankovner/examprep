@@ -1,3 +1,4 @@
+import {ids as oralIds} from './oral-bank.mjs'
 import {mechanics} from './mechanics.mjs'
 import {processes,parts} from './processes.mjs'
 import {machine} from './machine.mjs'
@@ -98,9 +99,9 @@ export function merge(...sets){
   for(const row of set){
    if(!Array.isArray(row)||row.length!==5||!row.every(Number.isSafeInteger))throw Error('row')
    const [t,id,g,e,v]=row
-   if(t<1e12||t>Date.now()+day||(!items[id] && !(id>=600&&id<=748))||g<0||g>2||e<0||e>4||v<0||v>5)throw Error('value')
+   if(t<1e12||t>Date.now()+day||(!items[id] && !oralIds.has(id) && !(id>=600&&id<=748))||g<0||g>2||e<0||e>4||v<0||v>5)throw Error('value')
    // Retired ML questions. Keep other courses from older progress exports.
-   if(!items[id])continue
+   if(!items[id]&&!oralIds.has(id))continue
    const key = [t,id,v].join(',')
    if(!m.has(key)||m.get(key)[2]>g)m.set(key,row)
   }
