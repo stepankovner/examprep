@@ -13,11 +13,13 @@ const steps=['Самостоятельно','Ошибка в выборе спо
 const actual=['Не получилось','С подсказкой или угадал','Самостоятельно']
 const key='ep-v1-'
 const warn=()=>$('#warning').textContent='Браузер не сохраняет данные. Скачай копию прогресса перед выходом.'
-function read(k,def){try{return JSON.parse(localStorage.getItem(key+k)??'null')??def}catch{warn();return def}}
-function save(k,v){try{localStorage.setItem(key+k,JSON.stringify(v))}catch{warn()}}
+const storageKey=k=>key+(/^(run|block|mode)2$/.test(k)?'ml25-26-'+k:k)
+function read(k,def){try{return JSON.parse(localStorage.getItem(storageKey(k))??'null')??def}catch{warn();return def}}
+function save(k,v){try{localStorage.setItem(storageKey(k),JSON.stringify(v))}catch{warn()}}
 let events=merge(read('log',[])), h=history(events), c=read('course',0), size=read('size',10)
 let page='home', unit=read('block'+c,-1), mode=read('mode'+c,defaultMode()), run, pending, toast, lastURL='',incoming
-function defaultMode(){return c===2?'recall':'test'}
+if(c===2&&mode==='exam')size=1000
+function defaultMode(){return 'test'}
 function store(data){
  events=merge(events,read('log',[]),data)
  save('log',events)
@@ -78,7 +80,7 @@ function home(){
     <div class="inset">${btn('unit',c===2?'Учить блок':'Тренировать блок','outline',u)}
     ${tt.map(t=>btn('topic','<span>№ '+t.no+'</span><b>'+math(t.title)+'</b>'+arrow,'line',t.idx)).join('')}</div></details>`
  }).join('')
- const available=(c===2?['recall','test','exam']:['test','oral','exam']).concat(['errors','review'])
+ const available=(c===2?['test','recall','exam']:['test','oral','exam']).concat(['errors','review'])
  const dueCount=current().filter(due).length
  const choices=available.map(m=>[m,modeName(m)])
  const unitNames=[[-1,'Все блоки'],...x.units.map((u,i)=>[i,u])]
@@ -115,7 +117,7 @@ function updateFields(refresh=true){
 }
 function description(){
  if(!pool().length)return (mode==='errors'?'Ошибок для разбора нет.':'Пока нечего повторять.')+' Выбери другой режим или блок.'
- return ({recall:'Вспомни ответ и сверься с карточкой.',test:c===1?'Выбери способ решения и найди ответ.':c===2?'Проверь теорию на примерах.':'',exam:'Разбор откроется в конце. Подсказки отключены.',oral:'Ответь вслух и сверься с конспектом.',errors:'Здесь собраны ошибки, догадки и ответы с подсказкой.',review:'Вопросы, которые пора повторить.'}[mode])
+ return ({recall:'Вспомни ответ и сверься с карточкой.',test:c===1?'Выбери способ решения и найди ответ.':c===2?'Экзамен ИДБ-23 · 5 семестр 2025/26. Выбери один из четырёх ответов.':'',exam:'Разбор откроется в конце. Подсказки отключены.',oral:'Ответь вслух и сверься с конспектом.',errors:'Здесь собраны ошибки, догадки и ответы с подсказкой.',review:'Вопросы, которые пора повторить.'}[mode])
 }
 
 
@@ -145,7 +147,7 @@ function openQ(){
  const id=run.queue[run.pos], old=h[id]
  const seed=old? (old.seed+1+2*Math.floor(Math.random()*3))%6:Math.floor(Math.random()*6)
  const data=items[id].task(seed)
- const oral=items[id].mode==='oral'||(c===2&&!['test','exam'].includes(run.mode))
+ const oral=items[id].mode==='oral'||(c===2&&run.mode==='recall')
  run.q={id,seed,oral,applied:c===2&&!oral,phase:oral?'recall':data.methods?'method':'answer',hint:0,assisted:false,order:shuffle([0,1,2,3].slice(0,(data.methods||data.answers||[]).length)),choices:shuffle([0,1,2]),draft:''}
  persist();render('run')
 }
@@ -205,7 +207,7 @@ function session(){
   <div class="actions rating">${btn('rate','Вспомнил','outline',2)}${btn('rate','Частично','outline',1)}${btn('rate','Не вспомнил','outline',0)}</div></section></div>`
  }
  if(q.phase==='recall'){
-  return html+`<p class="muted">Ответь вслух или запиши главное.</p><textarea maxlength="2000" id="draft" placeholder="Мой ответ" aria-label="Мой ответ">${esc(q.draft)}</textarea><div class="actions">${btn('reveal','Сверить ответ','primary')}${c===2?btn('options','Попробовать на примере','outline'):''}</div></section></div>`
+  return html+`<p class="muted">Ответь вслух или запиши главное.</p><textarea maxlength="2000" id="draft" placeholder="Мой ответ" aria-label="Мой ответ">${esc(q.draft)}</textarea><div class="actions">${btn('reveal','Сверить ответ','primary')}${c===2?btn('options','Показать варианты','outline'):''}</div></section></div>`
  }
  const method=q.phase==='method',answers=method?d.methods:d.answers||d.result
  if(d.methods&&!exam&&!method){
@@ -336,7 +338,7 @@ function linkImport(){
 function sources(){
  pop('Материалы и методика',`<p>Вычмех охватывает 30 теоретических вопросов пятого семестра. Номера лекций и имена файлов расчётной системы относятся к программе курса.</p>
  <p>Тервер — учебные аналоги задач из 25 вариантов по случайным процессам. Здесь КФ означает ковариацию. Взаимная КФ Rₓᵧ(t,s) = Cov(X(t),Y(s)). Задания на один принцип меняют параметры, а в части вопросов меняется и вывод.</p>
- <p>МОИИС — два списка из 50 и 99 пунктов, включая повтор вопроса о переменной. Ответы составлены для самопроверки. В открытых вопросах возможны другие корректные примеры.</p>
+ <p>МОИИС — 30 вопросов из выгрузки SyncShare по экзамену ИДБ-23 за 5 семестр 2025/26. В каждом вопросе один верный ответ. Варианты перемешиваются. Пояснения добавлены для самопроверки.</p>
  <h3>Как строится повторение</h3><p>Среди вопросов, которые пора повторить, первыми идут те, где ты ошибся. Затем идут новые задания и уже знакомые. Если ошибёшься или заглянешь в подсказку, вопрос вернётся через три задания или в конце серии. Повтор не увеличивает число вопросов в серии. Если без подсказки снова не получилось, следующая попытка назначается через 5 минут, при частичном ответе — через 30 минут.</p>
  <p>Чем чаще ты отвечаешь верно в назначенное время, тем реже появляется вопрос. Досрочная тренировка не сдвигает следующее повторение. Отдельно учитываются устные ответы и тесты по механике и терверу.</p>
  <h3>Дальше по теме</h3>${[
@@ -369,7 +371,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',async e=>{
  const {id,value}=e.target
- if(id==='mode')mode=value
+ if(id==='mode'){mode=value;if(c===2)size=mode==='exam'?1000:read('size',10)}
  if(id==='unit')unit=+value
  if(e.target.name==='size'){size=+value;save('size',size);updateFields(false)}
  if(id==='mode'||id==='unit'){
@@ -395,7 +397,7 @@ document.addEventListener('click',async e=>{
  switch(action){
  case 'close':modal.close();break
  case 'home':case 'stats':case 'sync':render(action);break
- case 'course':c=v;save('course',v);unit=read('block'+c,-1);mode=read('mode'+c,defaultMode());render(page);break
+ case 'course':c=v;save('course',v);unit=read('block'+c,-1);mode=read('mode'+c,defaultMode());size=c===2&&mode==='exam'?1000:read('size',10);render(page);break
  case 'sources':sources();break
  case 'search':pop('Поиск по предмету','<input id="find" type="search" aria-label="Поиск" placeholder="Номер, тема или формула"><div id="matches"></div>');search();$('#find').focus();break
  case 'topic':topicView(topics[v]);break
@@ -406,7 +408,7 @@ document.addEventListener('click',async e=>{
   const m=action==='speak'?'oral':c===2?'test':defaultMode()
   start(shuffle(topics[v].ids.filter(id=>same(m,items[id]))),m);break
  }
- case 'single':start([v],items[v].mode);break
+ case 'single':start([v],c===2?'test':items[v].mode);break
  case 'start':{
   if(!pool().length){msg(description());break}
   const list=mode==='exam'?shuffle(pool()).slice(0,size):select(pool(),h,size)

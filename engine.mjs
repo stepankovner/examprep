@@ -5,7 +5,7 @@ import {machine} from './machine.mjs'
 export const courses=[
  {title:'Вычислительная механика',short:'Вычмех',units:['Напряжения и деформации','Теория упругости','Закон Гука и растяжение','Стержни и прочность','Метод сил, перемещения и МКЭ','Расчётные программы']},
  {title:'Теория вероятностей',short:'Тервер',units:parts},
- {title:'Машинное обучение и интеллектуальные системы',short:'МОИИС',units:['Модели и ряды','Рекомендации','Математика','Python','Данные и разметка','Оптимизация','Регрессия и классификация','Глубокое обучение','Текст и NLP','Компьютерное зрение','Генеративные модели','AutoML','Фабрика данных','Языковые модели']}
+ {title:'Машинное обучение и интеллектуальные системы',short:'МОИИС',units:['Задачи ML и проверка моделей','Признаки и снижение размерности','Деревья и ансамбли','Кластеризация и метрики']}
 ]
 export const items=[]
 export const topics=[]
@@ -28,12 +28,10 @@ variants[0].forEach((p,i)=>{
  add(400+i,'test',(seed=0)=>variants[seed][i])
  add(500+i,'oral',()=>({question:p.title+'. Сформулируй правило и условия его применения.',why:p.rule}))
 })
-machine.forEach(([question,a,b,c,why,check],i)=>{
- const u=[8,15,28,50,60,70,80,90,100,110,120,130,140,149].findIndex(x=>i<x)
- const add=topic(2,u,i+1,question,a+'. '+why,'Список '+(i<50?'1':'2')+' · № '+(i<50?i+1:i-49))
- add(600+i,'recall',(_seed,applied=false)=>applied
-   ?{question:check[0],answers:check.slice(1,4),why:check[4]||why}
-   :{question,answers:[a,b,c],why})
+machine.forEach(([u,question,options,key,why],i)=>{
+ const answers=[options[key],...options.filter((_,j)=>j!==key)]
+ const add=topic(2,u,i+1,question,answers[0]+' '+why,'ИДБ-23 · 5 семестр · 2025/26')
+ add(800+i,'recall',()=>({question,answers,why}))
 })
 export const bank=items.filter(Boolean)
 export function shuffle(a){
@@ -100,7 +98,9 @@ export function merge(...sets){
   for(const row of set){
    if(!Array.isArray(row)||row.length!==5||!row.every(Number.isSafeInteger))throw Error('row')
    const [t,id,g,e,v]=row
-   if(t<1e12||t>Date.now()+day||!items[id]||g<0||g>2||e<0||e>4||v<0||v>5)throw Error('value')
+   if(t<1e12||t>Date.now()+day||(!items[id] && !(id>=600&&id<=748))||g<0||g>2||e<0||e>4||v<0||v>5)throw Error('value')
+   // Retired ML questions. Keep other courses from older progress exports.
+   if(!items[id])continue
    const key = [t,id,v].join(',')
    if(!m.has(key)||m.get(key)[2]>g)m.set(key,row)
   }

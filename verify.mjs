@@ -4,8 +4,8 @@ import {createHash} from 'node:crypto'
 import {courses,gradeAnswer,retryLater,bank,topics,merge,encode,decode,history,day,select,correct,numeric} from './engine.mjs'
 import {qr} from './qr.mjs'
 import {processes} from './processes.mjs'
-assert.deepEqual([0,1,2].map(c=>topics.filter(t=>t.c===c).length),[30,39,149])
-assert.deepEqual([0,1,2].map(c=>bank.filter(i=>i.t.c===c).length),[133,78,149])
+assert.deepEqual([0,1,2].map(c=>topics.filter(t=>t.c===c).length),[30,39,30])
+assert.deepEqual([0,1,2].map(c=>bank.filter(i=>i.t.c===c).length),[133,78,30])
 for(const t of topics){
  assert.ok(t.ids.length&&t.title.length&&t.body.length)
  for(const id of t.ids)assert.equal(bank.find(i=>i.id===id).t,t)
@@ -43,14 +43,15 @@ assert.throws(()=>decode('X'))
 assert.throws(()=>merge([[t,999,0,1,1]]))
 assert.ok(qr('https://stepankovner.github.io/examprep/#p='+encode(events.slice(0,100))).length>20)
 const mc=bank.filter(i=>i.t.c===2).map(i=>i.task(0,true))
-assert.equal(new Set(mc.map(d=>d.question)).size,149)
+assert.equal(new Set(mc.map(d=>d.question)).size,30)
 for(const d of mc){
  assert.ok(d.why.trim()&&d.question.trim())
- assert.equal(d.answers.length,3)
- assert.equal(new Set(d.answers).size,3)
+ assert.equal(d.answers.length,4)
+ assert.equal(new Set(d.answers).size,4)
 }
-const longest=mc.filter(({answers:[a,b,c]})=>a.length>Math.max(b.length,c.length)).length
-assert.ok(longest<75,'Correct options skew too long')
+assert.deepEqual(merge([a,[t,600,2,0,1],[t,748,1,4,0]]),[a])
+assert.equal(mc[10].answers[0],'Он всегда работает хуже, чем одиночное дерево.')
+assert.deepEqual(mc,bank.filter(i=>i.t.c===2).map(i=>i.task()))
 for(const i of bank){
  assert.ok(courses[i.t.c].units[i.t.u])
  assert.ok(!/undefined|NaN/.test(JSON.stringify(i.task(0))))
@@ -81,7 +82,7 @@ for(const seed of [0,1,2,3,4,5]){
  assert.equal(ps[21].result[0].startsWith('Да'),seed%2===0)
  assert.equal(ps[24].result[0].startsWith('Нет'),true)
 }
-console.log('Verified 360 items, 149 applied questions, 6 parameter sets, scoring, retries, scheduler, merges and QR.')
+console.log('Verified 241 items, 30 exam questions, 6 parameter sets, scoring, retries, scheduler, merges and QR.')
 if(process.argv.includes('--build')){
  const dest='dist/'
  mkdirSync(dest,{recursive:true})
