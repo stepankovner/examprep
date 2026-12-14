@@ -1,4 +1,4 @@
-// Geometry for the three subject plates, drawn in page coordinates.
+// Geometry for the subject plates, drawn in page coordinates.
 export function drawing(course){
  const path=(d,style='')=>'<path d="'+d+'" '+style+'/>'
  const line=(x,y,u,v,style)=>path('M'+x+' '+y+'L'+u+' '+v,style)
@@ -37,6 +37,21 @@ export function drawing(course){
    s+=path(d,j===9?red+' stroke-width="2.6"':'opacity=".42"')
   }
   s+=line(242,18,242,170,dash)+'<text x="362" y="119">t</text>'
+ }else if(course===3){
+  for(const [x,y,rows] of [[22,45,4],[148,16,6],[278,65,4]]){
+   const w=90
+   s+=path('M'+x+' '+y+'h90v'+rows*20+'h-90Z','fill="var(--paper)" stroke-width="1.6"')
+   s+=path('M'+x+' '+y+'h90v20h-90Z','fill="currentColor"')
+   s+=line(x+23,y+20,x+23,y+20*rows)
+   for(let j=1;j<rows;j++){
+    s+=line(x,y+j*20,x+w,y+j*20)
+    s+=line(x+32,y+j*20+10,x+47+(j*47+x)%34,y+j*20+10,'opacity=".55" stroke-width="2"')
+   }
+   s+=point(x+12,y+30,3.4,'var(--red)')
+  }
+  s+=path('M112 75H130V66H160M238 86H257V95H290',red+' stroke-width="2.5"')
+  s+=point(160,66,3.4,'var(--red)')+point(290,95,3.4,'var(--red)')
+  s+=path('M137 66l10-7m-10 7 10 7M248 86l-10-7m10 7-10 7',red+' stroke-width="2"')
  }else{
   const net=[4,6,5,3].map((n,i)=>Array.from({length:n},(_,j)=>[55+i*95,90+(j-(n-1)/2)*30]))
   for(let i=1;i<net.length;i++)for(const a of net[i-1])for(const b of net[i])s+=line(...a,...b,'opacity=".36"')

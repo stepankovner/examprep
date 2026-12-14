@@ -214,3 +214,44 @@ sub{font-size:.7em;line-height:0}
  .controls .quiet{min-width:76px}
  .resume .primary{padding-inline:12px}
 }
+
+/* Базы данных */
+.dbSets>label{max-width:390px}
+.tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(117px,1fr));gap:8px;margin:16px 0}
+.ticket{flex-direction:column;gap:2px;min-height:68px;border:1px solid #c4c7c1;background:var(--white);border-radius:7px}
+.ticket.full{background:#e6eee6;color:var(--green)}
+.ticket:hover{border-color:var(--ink)}
+.dbSets p,.dbMeta,.dbType{font-size:14px}
+.dbType{color:var(--muted);margin:0 0 10px}
+.dbQ h1.long{font-size:clamp(18px,2.2vw,24px);line-height:1.45;letter-spacing:-.01em}
+.dbQ .neg{color:var(--red);font-weight:650;font-style:normal;text-decoration:underline;text-underline-offset:4px}
+.dbQ>label:not(.guess){font-size:16px;line-height:1.45;color:var(--ink);margin:20px 0 12px}
+.dbQ ul,.dbQ ol{padding-left:22px;margin:8px 0 16px}
+.dbQ li+li{margin-top:7px}
+.pairs li+li{padding-top:10px;border-top:1px solid var(--line)}
+.pairs .miss{color:var(--red)}
+.dbQ .feedback p.dbMeta{font-size:14px;margin-bottom:0}
+.dbQ .feedback details{margin-top:14px}
+.dbQ .feedback summary{min-height:48px;font-size:16px}
+.dbQ .options{grid-template-columns:minmax(0,1fr)}
+.dbQ .choice{line-height:1.45}
+.dbQ .picked{min-width:0}
+@media(max-width:700px){
+ .tabs{gap:0;justify-content:space-between}
+ .tabs button{min-width:44px}
+ .course3 .track{flex-wrap:wrap;gap:5px}
+ .course3 .track .meter{width:100%;max-width:140px}
+ .course3 .art{width:34%}
+ .dbQ .choice{padding:11px}
+ .dbQ .guess{margin-bottom:6px}
+ .dbQ .actions:not(.controls) button{flex-grow:1}
+}
+
+.dbQuick{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;margin:-18px 0 14px}
+.dbQuick span{color:var(--muted);font-size:14px}
+.dbQuick button{font-size:16px}
+@media(max-width:700px){
+ .dbQuick{margin:-10px 0 20px;gap:0}
+ .dbQuick span{font-size:13px}
+ .dbQuick button{font-size:15px}
+}

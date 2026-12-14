@@ -1,3 +1,4 @@
+import {dbGrade,dbDeck,dbNorm,dbBank,contrasts} from './db.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -13,7 +14,7 @@ for(const t of topics){
 for(const i of bank)for(let seed=0;seed<6;seed++){
  const d=i.task(seed)
  assert.ok(d.question&&d.why)
- if(i.mode==='oral') continue
+ if(i.mode==='oral'||i.t.c===3) continue
  if(d.methods)assert.ok(d.rule&&d.cue&&d.ask)
  for(const arr of d.methods?[d.methods,d.result]:[d.answers]){
   if(typeof arr==='number'){assert.ok(Number.isFinite(arr));continue}
@@ -82,13 +83,38 @@ for(const seed of [0,1,2,3,4,5]){
  assert.equal(ps[21].result[0].startsWith('Да'),seed%2===0)
  assert.equal(ps[24].result[0].startsWith('Нет'),true)
 }
-console.log('Verified 241 items, 30 exam questions, 6 parameter sets, scoring, retries, scheduler, merges and QR.')
+const db=bank.filter(i=>i.t.c===3)
+assert.equal(db.length,274)
+assert.equal(new Set(dbBank.map(d=>d.id)).size,274)
+for(const [key,n] of Object.entries({all:274,exam:116,l12:99,l35:43,l68:38,ddb:31})){
+ const deck=dbDeck(db,key)
+ assert.equal(new Set(deck).size,n)
+ assert.deepEqual(deck,dbDeck(db,key))
+}
+for(const [, ,ids] of contrasts)for(const id of ids)assert.ok(dbBank.some(d=>d.id===id))
+for(const d of dbBank){
+ assert.ok(d.solution.length)
+ assert.ok(!dbGrade(d,[]))
+ assert.ok(!dbGrade(d,['?']))
+ if(d.kind!=='text')for(const x of d.solution)assert.ok(d.options.includes(x))
+ if(d.kind==='match')assert.equal(d.left.length,d.solution.length)
+ if(d.confidence==='review')continue
+ if(d.kind==='text')for(const s of d.solution)assert.ok(dbGrade(d,[s]))
+ else {
+  assert.ok(dbGrade(d,d.solution))
+  assert.ok(!dbGrade(d,d.solution.slice(1)))
+  if(d.kind==='multi')assert.ok(dbGrade(d,[...d.solution].reverse()))
+ }
+}
+assert.equal(dbNorm('db.users.find({ "age": { "$gt": 25 } });'),dbNorm('db.users.find({age:{$gt:25}})'))
+assert.notEqual(dbNorm('db.users.find({a:"A"})'),dbNorm('db.users.find({a:"a"})'))
+console.log('Verified 515 items, 30 exam questions, 6 parameter sets, scoring, retries, scheduler, merges and QR.')
 if(process.argv.includes('--build')){
  const dest='dist/'
  mkdirSync(dest,{recursive:true})
  const sw=readFileSync('sw.js','utf8')
  const hash=createHash('sha256').update(sw)
- for(const f of ['index.html','terver.html','app.mjs','engine.mjs','oral-bank.mjs','oral.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
+ for(const f of ['index.html','terver.html','app.mjs','engine.mjs','oral-bank.mjs','oral.mjs','db.mjs','db-bank.mjs','machine.mjs','mechanics.mjs','processes.mjs','qr.mjs','drawing.mjs','style.css','icon.svg','touch.png','app.webmanifest']){
   assert.ok(sw.includes("'./"+f+"'"))
   copyFileSync(f,dest+f)
   hash.update(readFileSync(f))

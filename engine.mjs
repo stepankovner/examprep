@@ -1,3 +1,4 @@
+import {dbBank,dbUnits,dbAnswer,dbRef} from './db.mjs'
 import {ids as oralIds} from './oral-bank.mjs'
 import {mechanics} from './mechanics.mjs'
 import {processes,parts} from './processes.mjs'
@@ -6,7 +7,8 @@ import {machine} from './machine.mjs'
 export const courses=[
  {title:'Вычислительная механика',short:'Вычмех',units:['Напряжения и деформации','Теория упругости','Закон Гука и растяжение','Стержни и прочность','Метод сил, перемещения и МКЭ','Расчётные программы']},
  {title:'Теория вероятностей',short:'Тервер',units:parts},
- {title:'Машинное обучение и интеллектуальные системы',short:'МОИИС',units:['Задачи ML и проверка моделей','Признаки и снижение размерности','Деревья и ансамбли','Кластеризация и метрики']}
+ {title:'Машинное обучение и интеллектуальные системы',short:'МОИИС',units:['Задачи ML и проверка моделей','Признаки и снижение размерности','Деревья и ансамбли','Кластеризация и метрики']},
+ {title:'Базы данных',short:'БД',units:dbUnits}
 ]
 export const items=[]
 export const topics=[]
@@ -33,6 +35,11 @@ machine.forEach(([u,question,options,key,why],i)=>{
  const answers=[options[key],...options.filter((_,j)=>j!==key)]
  const add=topic(2,u,i+1,question,answers[0]+' '+why,'ИДБ-23 · 5 семестр · 2025/26')
  add(800+i,'recall',()=>({question,answers,why}))
+})
+dbBank.forEach((d,i)=>{
+ const task={...d,question:d.prompt}
+ const add=topic(3,d.unit,i+1,d.prompt,dbAnswer(d).join(' · ')+' '+d.why,dbRef(d))
+ add(1000+i,'test',()=>task)
 })
 export const bank=items.filter(Boolean)
 export function shuffle(a){
